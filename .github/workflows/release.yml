@@ -21,10 +21,19 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      # Node.js 26 links libatomic.so.1, which the self-hosted runner image
+      # does not ship: without it the binary exits with code 127.
+      - name: Install the shared library the pinned Node.js loads
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libatomic1
+      # Pinned in .nvmrc (Renovate updates it), not "lts/*": semantic-release 26
+      # needs Node >= 26.13, and package-lock.json is written with this Node's npm.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "lts/*"
+          node-version-file: .nvmrc
       - name: Install dependencies
         run: npm clean-install
       - name: Verify the integrity of provenance attestations and registry signatures for installed dependencies
